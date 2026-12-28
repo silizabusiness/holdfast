@@ -232,7 +232,10 @@ def run_temporal_validation(
             )
 
     summary = {
-        "protocol": "Strict chronological walk-forward holdout (train strictly earlier series -> test next series, zero future leakage)",
+        "protocol": (
+            "Strict chronological walk-forward holdout "
+            "(train strictly earlier series -> test next series, zero future leakage)"
+        ),
         "folds_evaluated": len(folds),
         "setup_top2": {
             "rounds_evaluated": setup_n,

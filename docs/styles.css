@@ -66,7 +66,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand {
@@ -1361,4 +1361,93 @@ html, body {
   .workflow-steps {
     grid-template-columns: 1fr;
   }
+}
+
+
+.topbar-inner { min-width: 0; }
+.topbar-status { flex-shrink: 0; }
+
+@media (max-width: 1240px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .nav-tabs {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .nav-tab { flex: 0 0 auto; }
+  .context-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .context-actions { margin-left: 0; }
+}
+
+@media (max-width: 720px) {
+  .topbar-inner { padding: 8px 12px; }
+  .brand { flex-shrink: 1; min-width: 0; }
+  .brand-sub { white-space: normal; }
+  .topbar-status { margin-left: auto; }
+  .context-inner {
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .context-group {
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
+  }
+  .ctx-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .quick-pills { min-width: 0; }
+  .context-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .main-shell { padding-left: 12px; padding-right: 12px; }
+  .command-grid,
+  .playbook-layout,
+  .lab-grid,
+  .val-charts-grid,
+  .jb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .command-grid > *,
+  .playbook-layout > *,
+  .lab-grid > *,
+  .val-charts-grid > *,
+  .jb-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .data-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 720px) {
+  #view-jetbrains .artifact-path,
+  #view-jetbrains .artifact-desc,
+  #view-jetbrains .jb-command-box,
+  #view-jetbrains code,
+  #view-jetbrains pre {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+  }
+  #view-jetbrains .panel-header { flex-wrap: wrap; }
+  #view-jetbrains .jb-grid > * { min-width: 0; }
 }

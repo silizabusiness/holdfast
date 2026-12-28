@@ -1,7 +1,8 @@
 """CLI to build and export public aggregated JSON for Holdfast.
 
 Usage:
-    python -m holdfast.export_aggregates --data-dir /path/to/grid --output docs/data/holdfast-aggregates.json
+    python -m holdfast.export_aggregates --data-dir /path/to/grid \
+        --output docs/data/holdfast-aggregates.json
 
 Strictly outputs ONLY aggregated statistical summaries and clean custom vector
 map outlines (zero raw GRID events, zero Riot map art).
@@ -102,7 +103,10 @@ def build_clean_vector_map_geometry(
 
         geometries[map_name] = {
             "map": map_name,
-            "source_note": "Original procedural vector silhouette derived solely from aggregated play bounds (no Riot art).",
+            "source_note": (
+                "Original procedural vector silhouette derived solely from aggregated play bounds "
+                "(no Riot art)."
+            ),
             "rounds_observed": len(m_rounds),
             "hull": _convex_hull_2d(all_pts),
             "defender_centroid": [round(def_spawn_n[0], 4), round(def_spawn_n[1], 4)],
@@ -158,7 +162,8 @@ def build_aggregates_payload(
     team_summary_counter: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
 
     for (circuit, team, map_name), t_def_rounds in sorted(by_team_map.items()):
-        # Always include Cloud9 & Cloud9 GC even on smaller map samples; require min_team_map_rounds for others
+        # Always include Cloud9 & Cloud9 GC even on smaller map samples; require min_team_map_rounds
+        # for others
         if len(t_def_rounds) < min_team_map_rounds and team not in CLOUD9_TEAMS:
             continue
         frame = frames[map_name]
@@ -235,11 +240,20 @@ def build_aggregates_payload(
         "project": "Holdfast",
         "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "data_compliance": {
-            "source": "GRID Official Sky's The Limit 2026 Hackathon Dataset (read externally via GRID_DATA_DIR)",
+            "source": (
+                "GRID Official Sky's The Limit 2026 Hackathon Dataset "
+                "(read externally via GRID_DATA_DIR)"
+            ),
             "contains_raw_grid_events": False,
             "contains_riot_map_art": False,
-            "coordinate_disclosure": "Ability coordinates represent caster position + unit aim direction (yaw) at cast time, not projectile landing point.",
-            "cloud9_coverage_note": "Cloud9 VCT Americas series are from 2025 (Kickoff, Stage 1, Stage 2); Cloud9 GC series are 9 series from Game Changers NA Split 2 2026.",
+            "coordinate_disclosure": (
+                "Ability coordinates represent caster position + unit aim direction (yaw) "
+                "at cast time, not projectile landing point."
+            ),
+            "cloud9_coverage_note": (
+                "Cloud9 VCT Americas series are from 2025 (Kickoff, Stage 1, Stage 2); "
+                "Cloud9 GC series are 9 series from Game Changers NA Split 2 2026."
+            ),
         },
         "inventory": {
             "events_included": sorted({s.event for s in series_list}),
@@ -271,7 +285,8 @@ def _analyze_league_setups(
     frame: MapFrame,
 ) -> dict[str, Any]:
     """Compute league-wide defensive setup baseline over already-filtered rounds."""
-    # Temporarily tag defender_team as __LEAGUE__ via lightweight wrappers without mutating originals
+    # Temporarily tag defender_team as __LEAGUE__ via lightweight wrappers without mutating
+    # originals
     from holdfast.setups import extract_round_setup
 
     total = len(league_rounds)
@@ -371,9 +386,11 @@ def main(argv: list[str] | None = None) -> int:
     tv = payload["temporal_validation"]
     print(
         f"Exported {out_path} ({out_path.stat().st_size / 1024:.1f} KB) | "
-        f"{inv['series_analyzed']} series, {inv['games_analyzed']} games, {inv['rounds_analyzed']} rounds, "
+        f"{inv['series_analyzed']} series, {inv['games_analyzed']} games, "
+        f"{inv['rounds_analyzed']} rounds, "
         f"{inv['team_map_profiles']} team-map profiles | "
-        f"Setup Top-2: {tv['setup_top2']['holdfast_hit_rate'] * 100:.1f}% vs {tv['setup_top2']['league_baseline_hit_rate'] * 100:.1f}% league"
+        f"Setup Top-2: {tv['setup_top2']['holdfast_hit_rate'] * 100:.1f}% vs "
+        f"{tv['setup_top2']['league_baseline_hit_rate'] * 100:.1f}% league"
     )
     return 0
 

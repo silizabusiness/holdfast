@@ -264,7 +264,8 @@ def parse_series_envelopes(
                 current_game_id = gid
                 continue
 
-            # 3. Round freezetime end — full state snapshot of 5v5 positions + Operator/Odin inventory
+            # 3. Round freezetime end — full state snapshot of 5v5 positions + Operator/Odin
+            # inventory
             if ev_type == "round-ended-freezetime":
                 st = ev.get("seriesState") or {}
                 games_list = st.get("games") or []

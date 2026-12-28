@@ -107,14 +107,18 @@ def generate_counter_strats(
                 )
                 action = (
                     f"Opponents scouting {team_name} on {map_name.title()} will expect {formation} "
-                    f"({k}/{n} defense rounds, +{delta:.1f} pp vs league). Mix a counter-rotation into "
-                    f"{weak_lane} lane to punish default anti-strats targeting the {strong_lane}-heavy shell."
+                    f"({k}/{n} defense rounds, +{delta:.1f} pp vs league). Mix a "
+                    f"counter-rotation into "
+                    f"{weak_lane} lane to punish default anti-strats targeting the "
+                    f"{strong_lane}-heavy shell."
                 )
             else:
                 title = f"Exploit {formation} Defense Shell (+{delta:.1f} pp vs league)"
                 action = (
-                    f"{team_name} opens in {formation} on {k}/{n} defense rounds ({pct}% vs {lg_pct}% league). "
-                    f"Default early pressure away from {strong_lane} and scale fast through the lightly defended "
+                    f"{team_name} opens in {formation} on {k}/{n} defense rounds ({pct}% vs "
+                    f"{lg_pct}% league). "
+                    f"Default early pressure away from {strong_lane} and scale fast through the "
+                    f"lightly defended "
                     f"{weak_lane} lane before their rotation arrives."
                 )
 
@@ -127,20 +131,25 @@ def generate_counter_strats(
             if is_self_scout:
                 title = f"Self-Scout Exposure: Heavy Lane Stacking ({pct}% vs {lg_pct}% league)"
                 action = (
-                    f"{team_name} commits 3+ defenders to one lane in {k}/{n} rounds (+{delta:.1f} pp). "
-                    f"Add early info-denial fakes so rivals cannot freely default-split the opposite site."
+                    f"{team_name} commits 3+ defenders to one lane in {k}/{n} rounds "
+                    f"(+{delta:.1f} pp). "
+                    f"Add early info-denial fakes so rivals cannot freely default-split the "
+                    f"opposite site."
                 )
             else:
                 title = f"Punish High Defensive Stack Rate ({k}/{n} rounds)"
                 action = (
-                    f"{team_name} stacks 3+ defenders in one lane {pct}% of rounds (+{delta:.1f} pp vs league). "
-                    f"Use early recon to identify the stacked lane in the first 15s and execute opposite-site split."
+                    f"{team_name} stacks 3+ defenders in one lane {pct}% of rounds "
+                    f"(+{delta:.1f} pp vs league). "
+                    f"Use early recon to identify the stacked lane in the first 15s and execute "
+                    f"opposite-site split."
                 )
 
         elif cat == "operator":
             evidence = op_evidence
             top_holder = (
-                f"{operator_profile['holders'][0]['player']} ({operator_profile['holders'][0]['agent']})"
+                f"{operator_profile['holders'][0]['player']} "
+                f"({operator_profile['holders'][0]['agent']})"
                 if operator_profile.get("holders")
                 else "primary sniper"
             )
@@ -156,15 +165,20 @@ def generate_counter_strats(
             if is_self_scout:
                 title = f"Self-Scout Exposure: Predictable Operator Rhythm ({top_holder})"
                 action = (
-                    f"{team_name} fields the Operator in {k}/{n} defense rounds ({pct}% vs {lg_pct}% league, "
-                    f"primary anchor {top_zone}, {early_share}% of Op kills in 0-20s). Vary off-angles or "
-                    f"swap Operator lane after first contact to avoid pre-planned flash/jump-peek clears."
+                    f"{team_name} fields the Operator in {k}/{n} defense rounds ({pct}% vs "
+                    f"{lg_pct}% league, "
+                    f"primary anchor {top_zone}, {early_share}% of Op kills in 0-20s). Vary "
+                    f"off-angles or "
+                    f"swap Operator lane after first contact to avoid pre-planned "
+                    f"flash/jump-peek clears."
                 )
             else:
                 title = f"Neutralize {top_holder} Operator Anchor at {top_zone}"
                 action = (
-                    f"{team_name} runs Operator at +{delta:.1f} pp above league ({k}/{n} rounds, {early_share}% "
-                    f"of Op kills in 0-20s). Deny {top_zone} with jump-spot + smoke/flash utility in the first 20s "
+                    f"{team_name} runs Operator at +{delta:.1f} pp above league ({k}/{n} "
+                    f"rounds, {early_share}% "
+                    f"of Op kills in 0-20s). Deny {top_zone} with jump-spot + smoke/flash "
+                    f"utility in the first 20s "
                     f"and force retake fights where their Operator value drops."
                 )
 
@@ -181,14 +195,18 @@ def generate_counter_strats(
             if is_self_scout:
                 title = f"Self-Scout Exposure: Repeated Placeable Utility in {zone_name}"
                 action = (
-                    f"{team_name} anchors Sentinel placeables in {zone_name} in {k}/{n} placeable rounds "
-                    f"({pct}% vs {lg_pct}% league). Rotate trapwire/alarmbot placement to avoid pre-round spam clears."
+                    f"{team_name} anchors Sentinel placeables in {zone_name} in {k}/{n} "
+                    f"placeable rounds "
+                    f"({pct}% vs {lg_pct}% league). Rotate trapwire/alarmbot placement to avoid "
+                    f"pre-round spam clears."
                 )
             else:
                 title = f"Pre-Clear Sentinel Placeables in {zone_name} (+{delta:.1f} pp)"
                 action = (
-                    f"{team_name} repeatedly places Sentinel utility from {zone_name} ({k}/{n} rounds, "
-                    f"{pct}% vs {lg_pct}% league). Budget one shock/nade/recon piece for {zone_name} "
+                    f"{team_name} repeatedly places Sentinel utility from {zone_name} ({k}/{n} "
+                    f"rounds, "
+                    f"{pct}% vs {lg_pct}% league). Budget one shock/nade/recon piece for "
+                    f"{zone_name} "
                     f"before committing to the execute."
                 )
         else:
@@ -202,16 +220,16 @@ def generate_counter_strats(
                 "title": title,
                 "action": action,
                 "evidence": {
-                    "metric": metric,
-                    "k": k,
-                    "n": n,
-                    "team_rate": lift["team_rate"],
-                    "league_rate": lift["league_rate"],
-                    "lift_pp": delta,
-                    "z_score": lift["z_score"],
-                    "wilson_ci_95": lift["wilson_ci_95"],
-                    "validation_setup_top2_rate": val_rate,
-                    "sample_rounds": evidence[:4],
+                "metric": metric,
+                "k": k,
+                "n": n,
+                "team_rate": lift["team_rate"],
+                "league_rate": lift["league_rate"],
+                "lift_pp": delta,
+                "z_score": lift["z_score"],
+                "wilson_ci_95": lift["wilson_ci_95"],
+                "validation_setup_top2_rate": val_rate,
+                "sample_rounds": evidence[:4],
                 },
             }
         )

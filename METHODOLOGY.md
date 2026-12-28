@@ -1,4 +1,7 @@
-# Holdfast — Analytical Methodology & JetBrains Workflow
+# Holdfast — Analytical Methodology & JetBrains AI-Powered Workflow Story
+
+> **Bonus prize entry — Best AI-Powered Workflow Story (USD 1,000).** This document is the write-up of how Holdfast was built with **JetBrains PyCharm 2025.3** and an **AI-assisted development loop**, verified by real `inspect.sh` telemetry and a 30-test `pytest` suite. The short version is in [Section 4](#4-jetbrains-pycharm-20253--ai-powered-workflow-story-bonus-prize).
+
 
 ## 1. Data Scope & GRID License Compliance
 
@@ -51,7 +54,7 @@ To verify that scouted habits actually repeat in the next match, `src/holdfast/t
 
 ---
 
-## 4. JetBrains Workflow Story (PyCharm 2025.3)
+## 4. JetBrains PyCharm 2025.3 + AI-Powered Workflow Story (Bonus Prize)
 
 Holdfast was configured and audited with **JetBrains PyCharm 2025.3 (Build #PY-253.28294.336)** using a versioned `.idea/` project setup (`holdfast.iml`, `modules.xml`, `inspectionProfiles/Project_Default.xml`, and run configurations for `Holdfast Export Aggregates` and `Holdfast Pytest Suite`).
 
@@ -66,3 +69,27 @@ We ran PyCharm's real static analysis engine (`bin/inspect.sh`) directly on `src
 | `PyUnresolvedReferencesInspection` / `PyTypeCheckerInspection` | 0 | **0** | Clean typed dataclasses and imports across all 9 modules. |
 
 Combining PyCharm's static code inspections with our 30-test `pytest` suite (covering GRID parser edge cases, zero-leakage temporal validation, and GRID license compliance) gave us a fast, deterministic loop from raw compressed GRID feeds to verified public aggregates.
+
+### 4.1 The AI-assisted loop inside PyCharm
+
+Holdfast was built by one developer working with an AI coding assistant, with **JetBrains PyCharm 2025.3** as the project IDE and the verification authority. The division of labour was deliberate:
+
+1. **AI-assisted implementation.** The assistant drafted and iterated the nine Python modules in `src/holdfast/` (GRID ingestion, canonical map frames, placeable-utility clustering, Operator profiling, joint 5v5 setups, league-baseline lift, anti-strat cards, temporal evaluation and aggregate export), the static workbench in `docs/`, and the test suite. It also drafted the coaching copy, which was then checked line by line against the computed aggregates.
+2. **PyCharm as the quality gate.** The checked-in project (`.idea/holdfast.iml`, `.idea/modules.xml`, `.idea/inspectionProfiles/Project_Default.xml`) and the two shared run configurations, `Holdfast Export Aggregates` and `Holdfast Pytest Suite`, made every AI-proposed change reproducible from the same IDE setup. PyCharm's own inspection engine, run headless with `bin/inspect.sh`, was executed before and after the refactoring pass; the machine-readable result is archived in `docs/jetbrains-inspection.json`.
+3. **Tests as the acceptance rule.** No AI-generated analytical change was accepted unless the full `pytest` suite stayed green (**30/30**), including `test_temporal_validation_has_zero_future_leakage`, the GRID parser edge cases (undo events, restarted rounds, multi-session feeds, invalid series) and the GRID license-compliance checks.
+
+### 4.2 What the loop caught and fixed (real `inspect.sh` telemetry)
+
+The inspection pass turned review of AI-written code into a mechanical checklist instead of a manual read-through:
+
+- `PyUnusedLocalInspection` **5 → 0**: 3 unused `map_name` parameters in `export_aggregates.py` league helpers and 2 dead variable initializations in `counter_strats.py`.
+- `PyShadowingNamesInspection` **1 → 0**: shadowed comprehension variable `p` renamed to `prof` in `utility.py`.
+- `PyRedundantParenthesesInspection` **4 → 0**: redundant tuple-return parentheses removed in `league_lift.py` and `models.py`.
+- `DuplicatedCode` **4 → 2**: shared `MapFrame._clamp_unit` helper extracted in `models.py`. The 2 remaining findings are weak warnings inside `ingest.py` (lines 239–245 and 249–255) and are left documented rather than hidden.
+- `PyUnresolvedReferencesInspection` and `PyTypeCheckerInspection`: **0 → 0**.
+
+### 4.3 How it accelerated building and validating the 555-fold engine
+
+The hardest correctness requirement was temporal honesty: for every test series `S` at time `T`, both the team prior and the league baseline had to be trained only on series with `scheduled_start < T` and `series_id != S`. The AI assistant made it fast to write the chronological walk-forward evaluator in `src/holdfast/temporal_eval.py`, to add the leakage guard test, and to re-run the evaluation after each change, while PyCharm inspections and `pytest` decided whether the change was correct. The result is the **555-fold** out-of-sample evaluation reported in Section 3, including the honest negative on Operator lane prediction (45.70% vs 46.61% league baseline), which was kept in the report instead of being tuned away.
+
+The same loop produced the public workbench: aggregated JSON only (`docs/data/holdfast-aggregates.json`), zero raw GRID files in the repository, and a JetBrains & AI Workflow view in the live demo that shows the inspection table above.
