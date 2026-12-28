@@ -1,0 +1,74 @@
+{
+  "tool": "JetBrains PyCharm 2025.3 (Build #PY-253.28294.336)",
+  "command": "pycharm/bin/inspect.sh <project> .idea/inspectionProfiles/Project_Default.xml <out> -d src -format json -v1",
+  "generated_at_utc": "2026-12-28T14:01:49Z",
+  "scope": "src/holdfast/ (9 Python modules)",
+  "profile": ".idea/inspectionProfiles/Project_Default.xml",
+  "before_refactoring": {
+    "PyUnusedLocalInspection": 5,
+    "PyShadowingNamesInspection": 1,
+    "PyRedundantParenthesesInspection": 4,
+    "DuplicatedCode": 4,
+    "PyUnresolvedReferencesInspection": 0,
+    "PyTypeCheckerInspection": 0,
+    "PyBroadExceptionInspection": 0
+  },
+  "after_refactoring": {
+    "PyUnusedLocalInspection": 0,
+    "PyShadowingNamesInspection": 0,
+    "PyRedundantParenthesesInspection": 0,
+    "DuplicatedCode": 2,
+    "PyUnresolvedReferencesInspection": 0,
+    "PyTypeCheckerInspection": 0,
+    "PyBroadExceptionInspection": 0
+  },
+  "resolved_findings": {
+    "PyUnusedLocalInspection": 5,
+    "PyShadowingNamesInspection": 1,
+    "PyRedundantParenthesesInspection": 4,
+    "DuplicatedCode": 2
+  },
+  "details_after": {
+    "PyUnusedLocalInspection": {
+      "count": 0,
+      "findings": []
+    },
+    "PyShadowingNamesInspection": {
+      "count": 0,
+      "findings": []
+    },
+    "PyRedundantParenthesesInspection": {
+      "count": 0,
+      "findings": []
+    },
+    "DuplicatedCode": {
+      "count": 2,
+      "findings": [
+        {
+          "file": "src/holdfast/ingest.py",
+          "line": 239,
+          "severity": "WEAK WARNING",
+          "description": "Duplicate code: lines 239-245"
+        },
+        {
+          "file": "src/holdfast/ingest.py",
+          "line": 249,
+          "severity": "WEAK WARNING",
+          "description": "Duplicate code: lines 249-255"
+        }
+      ]
+    },
+    "PyUnresolvedReferencesInspection": {
+      "count": 0,
+      "findings": []
+    },
+    "PyTypeCheckerInspection": {
+      "count": 0,
+      "findings": []
+    },
+    "PyBroadExceptionInspection": {
+      "count": 0,
+      "findings": []
+    }
+  }
+}

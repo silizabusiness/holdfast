@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Holdfast Pytest Suite" type="tests" factoryName="py.test">
+    <module name="holdfast" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="_new_target" value="&quot;tests&quot;" />
+    <option name="_new_targetType" value="&quot;PATH&quot;" />
+    <method v="2" />
+  </configuration>
+</component>

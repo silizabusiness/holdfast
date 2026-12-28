@@ -1,0 +1,40 @@
+# GRID Hackathon Data License — NEVER commit raw or derived GRID data
+*.zst
+*.jsonl
+*.jsonl.zst
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+stl-hackathon-2026-grid-starter/
+raw/
+data/
+meta/
+series.csv
+val/
+lol/
+val-ability-supplements/
+cache/
+.cache/
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tools/
+dist/
+build/
+
+# Keep shared PyCharm project files in .idea/, ignore local user state
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/tasks.xml
+.idea/httpRequests/
+.idea/dataSources/
+.idea/dataSources.local.xml

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holdfast — VALORANT Scouting & Anti-Strat Workbench | Cloud9 × JetBrains</title>
+  <meta name="description" content="Tactical VALORANT scouting, Sentinel placeable utility sightlines, Operator timing profiles, 5v5 defensive setups, and 555-fold walk-forward validation on official GRID data." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="logo.png" alt="Holdfast 3D studio emblem" class="brand-logo" width="38" height="38" />
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-name">HOLDFAST</span>
+            <span class="brand-badge">CLOUD9 × JETBRAINS</span>
+          </div>
+          <span class="brand-sub">VALORANT Tactical Scouting &amp; Anti-Strat Workbench</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Holdfast views">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-view="command">Tactical Command</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="playbook">Anti-Strat &amp; Self-Scout</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="lab">Operator &amp; Sentinel Lab</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="validation">Walk-Forward Validation</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="jetbrains">JetBrains &amp; AI Workflow</button>
+      </nav>
+
+      <div class="topbar-status" id="topbar-status">
+        <span class="status-dot"></span>
+        <span id="status-text">Loading GRID aggregates…</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="context-bar" id="context-bar" aria-label="Scouting filters">
+    <div class="context-inner">
+      <div class="context-group">
+        <label class="ctx-label" for="circuit-select">Circuit</label>
+        <select id="circuit-select" class="ctx-select">
+          <option value="ALL">All Circuits (2)</option>
+          <option value="VCT Americas">VCT Americas 2025</option>
+          <option value="Game Changers NA">Game Changers NA 2026</option>
+        </select>
+      </div>
+
+      <div class="context-group quick-pills-group">
+        <span class="ctx-label">Quick Scout</span>
+        <div class="quick-pills" id="quick-pills">
+          <button class="quick-pill" data-team="Cloud9">Cloud9</button>
+          <button class="quick-pill" data-team="Cloud9 GC">Cloud9 GC</button>
+          <button class="quick-pill" data-team="KRÜ Esports">KRÜ Esports</button>
+          <button class="quick-pill" data-team="G2 Esports">G2 Esports</button>
+          <button class="quick-pill" data-team="Evil Geniuses">Evil Geniuses</button>
+        </div>
+      </div>
+
+      <div class="context-group">
+        <label class="ctx-label" for="team-select">Team (34)</label>
+        <select id="team-select" class="ctx-select"></select>
+      </div>
+
+      <div class="context-group">
+        <label class="ctx-label" for="map-select">Map (13)</label>
+        <select id="map-select" class="ctx-select"></select>
+      </div>
+
+      <div class="context-actions">
+        <button id="btn-copy-brief" class="btn btn-secondary" type="button">Copy Brief (MD)</button>
+        <button id="btn-download-json" class="btn btn-primary" type="button">Download JSON</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-shell">
+    <!-- VIEW 1: TACTICAL COMMAND -->
+    <section id="view-command" class="view-section active" role="tabpanel">
+      <div class="command-grid">
+        <article class="panel map-panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow" id="map-eyebrow">VCT AMERICAS · PROCEDURAL VECTOR GEOMETRY</div>
+              <h1 class="panel-title" id="map-heading">KRÜ Esports — Icebox</h1>
+            </div>
+            <div class="layer-toggles" role="group" aria-label="Map tactical layers">
+              <button class="layer-toggle active" data-layer="utility" type="button">
+                <span class="swatch swatch-emerald"></span>Placeable Utility + Yaw
+              </button>
+              <button class="layer-toggle active" data-layer="operator" type="button">
+                <span class="swatch swatch-amber"></span>Operator Zones
+              </button>
+              <button class="layer-toggle active" data-layer="setups" type="button">
+                <span class="swatch swatch-blue"></span>5v5 Setups
+              </button>
+            </div>
+          </div>
+
+          <div class="map-subbar">
+            <div class="subbar-group" id="formation-pills"></div>
+            <div class="subbar-group" id="op-window-pills">
+              <span class="subbar-label">Op Window:</span>
+              <button class="mini-pill active" data-window="ALL" type="button">All</button>
+              <button class="mini-pill" data-window="0-20s" type="button">0–20s</button>
+              <button class="mini-pill" data-window="20-40s" type="button">20–40s</button>
+              <button class="mini-pill" data-window="40s+" type="button">40s+</button>
+            </div>
+          </div>
+
+          <div class="map-stage" id="map-stage">
+            <svg id="tactical-svg" viewBox="0 0 800 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive procedural tactical map"></svg>
+            <div id="map-tooltip" class="map-tooltip hidden"></div>
+          </div>
+
+          <div class="map-footer">
+            <div class="legend-items">
+              <span class="legend-item"><span class="swatch swatch-emerald"></span>Caster Position + Aim Vector</span>
+              <span class="legend-item"><span class="swatch swatch-amber"></span>Operator Risk Zone</span>
+              <span class="legend-item"><span class="swatch swatch-blue"></span>5v5 Lane Anchor</span>
+              <span class="legend-item"><span class="swatch swatch-muted"></span>DEF → ATK Canonical Axis</span>
+            </div>
+            <span class="compliance-note">Original procedural geometry (zero Riot art) · GRID supplement 99.1% ok</span>
+          </div>
+        </article>
+
+        <aside class="command-sidebar">
+          <div class="kpi-strip" id="command-kpis"></div>
+
+          <article class="panel lift-panel">
+            <div class="panel-header compact">
+              <div>
+                <div class="eyebrow">LEAGUE-BASELINE LIFT</div>
+                <h2 class="panel-title-sm">Confirmed Tells &amp; Statistical Signals</h2>
+              </div>
+              <span class="mono-pill" id="lift-baseline-badge">vs League</span>
+            </div>
+            <div class="lift-list" id="lift-list"></div>
+          </article>
+
+          <article class="panel validation-mini-panel" id="profile-validation-card"></article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ANTI-STRAT PLAYBOOK & SELF-SCOUT -->
+    <section id="view-playbook" class="view-section" role="tabpanel">
+      <div class="section-hero">
+        <div>
+          <div class="eyebrow">ACTIONABLE COACHING BRIEFING</div>
+          <h1 class="hero-title">Anti-Strat Playbook &amp; Cloud9 Self-Scout</h1>
+          <p class="hero-sub">Every recommendation is backed by exact defense round counts, league-baseline lift, z-scores, Wilson 95% confidence intervals, and GRID series round references.</p>
+        </div>
+        <div class="hero-controls">
+          <div class="segmented" role="group" aria-label="Playbook mode">
+            <button class="seg-btn active" data-playbook-mode="anti_strat" type="button">Rival Anti-Strats</button>
+            <button class="seg-btn" data-playbook-mode="self_scout" type="button">Cloud9 / C9 GC Self-Scout</button>
+          </div>
+          <div class="filter-row">
+            <select id="playbook-category" class="ctx-select">
+              <option value="ALL">All Categories</option>
+              <option value="placeable_utility">Placeable Utility</option>
+              <option value="operator">Operator</option>
+              <option value="defensive_setup">Defensive Setup</option>
+            </select>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="playbook-current-only" />
+              <span>Selected team only</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="playbook-layout">
+        <div class="playbook-cards" id="playbook-cards"></div>
+        <aside class="panel brief-panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">EXPORTABLE BRIEF</div>
+              <h2 class="panel-title-sm" id="brief-title">Coaching Brief Preview</h2>
+            </div>
+            <div class="brief-actions">
+              <button id="btn-copy-brief-2" class="btn btn-secondary btn-sm" type="button">Copy MD</button>
+              <button id="btn-download-json-2" class="btn btn-primary btn-sm" type="button">JSON</button>
+            </div>
+          </div>
+          <pre class="brief-code" id="brief-preview"></pre>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: OPERATOR & SENTINEL LAB -->
+    <section id="view-lab" class="view-section" role="tabpanel">
+      <div class="section-hero">
+        <div>
+          <div class="eyebrow">GRANULAR TELEMETRY DEEP DIVE</div>
+          <h1 class="hero-title" id="lab-heading">Operator &amp; Sentinel Lab</h1>
+          <p class="hero-sub">Player-level Operator timing windows (0–20s, 20–40s, 40s+), transfers, Odin usage, and Sentinel placeable utility clusters with interpolated caster position and aim yaw.</p>
+        </div>
+        <div class="kpi-inline" id="lab-op-kpis"></div>
+      </div>
+
+      <div class="lab-grid">
+        <article class="panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">OPERATOR HOLDERS &amp; TIMING</div>
+              <h2 class="panel-title-sm">Player Matrix &amp; Round-Clock Windows</h2>
+            </div>
+            <span class="mono-pill" id="lab-op-badge">0 Op rds</span>
+          </div>
+          <div id="lab-holders-table"></div>
+          <div class="lab-split-bars" id="lab-op-bars"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">CIRCUIT COMPARISON</div>
+              <h2 class="panel-title-sm">Top Defense Operator Profiles (Click to Load)</h2>
+            </div>
+            <span class="mono-pill" id="lab-circuit-badge">All Circuits</span>
+          </div>
+          <div class="table-scroll" id="lab-op-leaderboard"></div>
+        </article>
+      </div>
+
+      <article class="panel sentinel-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">SENTINEL PLACEABLE UTILITY &amp; SIGHTLINES</div>
+            <h2 class="panel-title-sm">Ability Clusters, Caster Positions &amp; Aim Yaw Vectors</h2>
+          </div>
+          <div class="ability-filter-pills" id="ability-filter-pills"></div>
+        </div>
+        <div class="sentinel-grid" id="sentinel-grid"></div>
+      </article>
+    </section>
+
+    <!-- VIEW 4: WALK-FORWARD VALIDATION -->
+    <section id="view-validation" class="view-section" role="tabpanel">
+      <div class="section-hero">
+        <div>
+          <div class="eyebrow">ZERO FUTURE LEAKAGE · STRICT CHRONOLOGICAL HOLDOUT</div>
+          <h1 class="hero-title">555-Fold Walk-Forward Validation</h1>
+          <p class="hero-sub">For every team and map, Holdfast trains strictly on earlier series and predicts the next unseen series — benchmarked directly against the circuit league baseline across 5,851 defense rounds and 4,979 placeable casts.</p>
+        </div>
+        <div class="validation-badge-box">
+          <div class="big-stat">555</div>
+          <div class="big-stat-label">Chronological Folds</div>
+        </div>
+      </div>
+
+      <div class="val-kpi-grid" id="val-kpi-grid"></div>
+
+      <div class="val-charts-grid">
+        <article class="panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">BENCHMARK COMPARISON</div>
+              <h2 class="panel-title-sm">Holdfast vs League Baseline (Hit Rate &amp; Brier)</h2>
+            </div>
+          </div>
+          <div id="val-chart-svg"></div>
+        </article>
+
+        <article class="panel honesty-panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">METHODOLOGICAL TRANSPARENCY</div>
+              <h2 class="panel-title-sm">Why Operator Lane Rotates More Than Sentinel Setups</h2>
+            </div>
+            <span class="verdict-pill verdict-emerging">HONEST REPORTING</span>
+          </div>
+          <p class="honesty-copy">
+            Holdfast beats the league baseline on <strong>5v5 Setup Top-2 (+1.98 pp)</strong>, <strong>Setup Brier (−0.0264)</strong>, <strong>Placeable Utility Top-2 (+1.08 pp)</strong>, and <strong>Operator Presence Brier (−0.0018)</strong>.
+          </p>
+          <p class="honesty-copy">
+            On <strong>Operator Lane Top-1</strong> (1,326 Op rounds), Holdfast scores <strong>45.70% vs 46.61% league (−0.90 pp)</strong>. In pro VALORANT, teams deliberately rotate their AWPer between Left, Mid, and Right round-to-round to punish predictable defaults, whereas Sentinel anchors and 5v5 lane structures remain sticky across series. Holdfast surfaces this honestly so coaches prioritize pre-clearing Sentinel traps and reading 5v5 structures while treating Operator lane as a dynamic timing risk rather than a fixed spawn.
+          </p>
+          <div class="honesty-metrics" id="honesty-metrics"></div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">PER-SERIES HOLDOUT LOG</div>
+            <h2 class="panel-title-sm">Chronological Fold Explorer</h2>
+          </div>
+          <div class="filter-row">
+            <select id="val-team-filter" class="ctx-select"></select>
+          </div>
+        </div>
+        <div class="table-scroll" id="val-folds-table"></div>
+      </article>
+    </section>
+
+    <!-- VIEW 5: JETBRAINS & AI WORKFLOW -->
+    <section id="view-jetbrains" class="view-section" role="tabpanel">
+      <div class="section-hero">
+        <div>
+          <div class="eyebrow">JETBRAINS PYCHARM 2025.3 · HEADLESS STATIC ANALYSIS + AI LOOP</div>
+          <h1 class="hero-title">JetBrains &amp; AI Engineering Workflow</h1>
+          <p class="hero-sub">Real before/after inspection telemetry produced by PyCharm 2025.3 (<code class="inline-code">bin/inspect.sh</code>) over all 9 Python modules in <code class="inline-code">src/holdfast/</code>, paired with versioned <code class="inline-code">.idea/</code> profiles and 30/30 passing pytest suites.</p>
+        </div>
+        <div class="validation-badge-box jb-badge-box">
+          <div class="big-stat" id="jb-resolved-total">12</div>
+          <div class="big-stat-label">Findings Resolved</div>
+        </div>
+      </div>
+
+      <div class="jb-grid">
+        <article class="panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">REAL PYCHARM INSPECT.SH TELEMETRY</div>
+              <h2 class="panel-title-sm">Before vs After Refactoring Diff</h2>
+            </div>
+            <span class="mono-pill" id="jb-build-pill">PyCharm 2025.3</span>
+          </div>
+          <div id="jb-diff-table"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header compact">
+            <div>
+              <div class="eyebrow">REPRODUCIBLE .IDEA/ CONFIGURATIONS</div>
+              <h2 class="panel-title-sm">Checked-In IDE Artifacts &amp; Command</h2>
+            </div>
+          </div>
+          <div class="jb-command-box" id="jb-command-box"></div>
+          <div class="jb-artifacts-list">
+            <div class="artifact-card">
+              <div class="artifact-path">.idea/inspectionProfiles/Project_Default.xml</div>
+              <div class="artifact-desc">Shared inspection profile enforcing unused local, shadowing, type-checker, and duplicate-code gates across all 9 engine modules.</div>
+            </div>
+            <div class="artifact-card">
+              <div class="artifact-path">.idea/runConfigurations/Holdfast_Pytest.xml</div>
+              <div class="artifact-desc">One-click 30-test verification covering GRID feed undo-reversion, spatial joins, zero-leakage temporal folds, and GRID license compliance.</div>
+            </div>
+            <div class="artifact-card">
+              <div class="artifact-path">.idea/runConfigurations/Holdfast_Export_Aggregates.xml</div>
+              <div class="artifact-desc">Deterministic public aggregate builder reading strictly from external <code class="inline-code">GRID_DATA_DIR</code> with zero raw data committed.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panel-header compact">
+          <div>
+            <div class="eyebrow">ENGINEERING LOOP</div>
+            <h2 class="panel-title-sm">AI-Assisted Development + PyCharm Verification Pipeline</h2>
+          </div>
+        </div>
+        <div class="workflow-steps">
+          <div class="wf-step">
+            <span class="wf-num">01</span>
+            <h3>GRID Feed Parser &amp; Schema Lock</h3>
+            <p>AI-assisted design of deterministic multi-session ingestion, undo (<code class="inline-code">!</code>) reversion, and 99.1%-matched spatial supplement joins with typed dataclasses.</p>
+          </div>
+          <div class="wf-step">
+            <span class="wf-num">02</span>
+            <h3>PyCharm Headless Inspection Pass 1</h3>
+            <p>Executed <code class="inline-code">pycharm/bin/inspect.sh</code> on <code class="inline-code">src/holdfast/</code>: surfaced 5 unused locals, 1 shadowed name, 4 redundant parentheses, and 4 duplicate code blocks (0 type/unresolved errors).</p>
+          </div>
+          <div class="wf-step">
+            <span class="wf-num">03</span>
+            <h3>Targeted Refactor &amp; Shared Helpers</h3>
+            <p>Removed dead parameters in <code class="inline-code">export_aggregates.py</code> &amp; <code class="inline-code">counter_strats.py</code>, renamed shadowed comprehension in <code class="inline-code">utility.py</code>, and extracted <code class="inline-code">MapFrame._clamp_unit</code> in <code class="inline-code">models.py</code>.</p>
+          </div>
+          <div class="wf-step">
+            <span class="wf-num">04</span>
+            <h3>Pass 2 Audit &amp; 30/30 Pytest Gate</h3>
+            <p>Re-ran <code class="inline-code">inspect.sh</code> confirming 0 unused/shadowed/redundant warnings and exported verified telemetry directly to <code class="inline-code">docs/jetbrains-inspection.json</code>.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span><strong>Holdfast</strong> · Built for Cloud9 × JetBrains Hackathon (Category 1 — VALORANT / Game Changers)</span>
+      <span>Data: Official GRID Sky's The Limit 2026 Dataset (aggregated only, zero raw GRID files, zero Riot art)</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

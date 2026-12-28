@@ -1,0 +1,1111 @@
+(() => {
+  "use strict";
+
+  const state = {
+    data: null,
+    jetbrains: null,
+    view: "command",
+    circuit: "ALL",
+    team: "KRÜ Esports",
+    map: "icebox",
+    layers: { utility: true, operator: true, setups: true },
+    formationIndex: 0,
+    opWindow: "ALL",
+    playbookMode: "anti_strat",
+    playbookCategory: "ALL",
+    playbookCurrentOnly: false,
+    abilityFilter: "ALL",
+    valTeamFilter: "ALL"
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  const pct = (v, digits = 1) =>
+    v == null || Number.isNaN(v) ? "—" : (v * 100).toFixed(digits) + "%";
+  const fmtSignedPP = (v) =>
+    v == null || Number.isNaN(v) ? "—" : (v >= 0 ? "+" : "") + v.toFixed(1) + " pp";
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  function showToast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 2400);
+  }
+
+  function getFilteredTeams() {
+    if (!state.data) return [];
+    const list = state.data.teams.filter(
+      (t) => state.circuit === "ALL" || t.circuit === state.circuit
+    );
+    return list.sort((a, b) => {
+      if (a.is_cloud9 !== b.is_cloud9) return a.is_cloud9 ? -1 : 1;
+      return b.defense_rounds - a.defense_rounds;
+    });
+  }
+
+  function getTeamProfiles(teamName) {
+    if (!state.data) return [];
+    return state.data.profiles
+      .filter((p) => p.team === teamName)
+      .sort((a, b) => b.defense_rounds - a.defense_rounds);
+  }
+
+  function getCurrentProfile() {
+    if (!state.data) return null;
+    const exact = state.data.profiles.find(
+      (p) => p.team === state.team && p.map === state.map
+    );
+    if (exact) return exact;
+    const fallback = getTeamProfiles(state.team)[0] || state.data.profiles[0];
+    if (fallback) {
+      state.team = fallback.team;
+      state.map = fallback.map;
+    }
+    return fallback;
+  }
+
+  function buildCoachingBriefMarkdown(profile) {
+    if (!profile) return "# Holdfast Coaching Brief\nNo profile selected.";
+    const modeLabel = profile.is_cloud9 ? "SELF-SCOUT EXPOSURE BRIEF" : "RIVAL ANTI-STRAT BRIEF";
+    const lines = [
+      `# HOLDFAST — ${modeLabel}`,
+      `**Team:** ${profile.team} (${profile.circuit}) | **Map:** ${cap(profile.map)}`,
+      `**Sample:** ${profile.defense_rounds} defense rounds across ${profile.series_count} series (Patches: ${(profile.patches || []).join(", ") || "N/A"})`,
+      `**League Baseline:** ${profile.league_baseline_rounds} defense rounds`,
+      "",
+      "## 1. Top League-Baseline Lifts (Statistical Tells)",
+    ];
+    (profile.lifts || []).slice(0, 5).forEach((l) => {
+      const ci = l.wilson_ci_95 ? `[${pct(l.wilson_ci_95[0])}, ${pct(l.wilson_ci_95[1])}]` : "—";
+      lines.push(
+        `- **[${l.verdict.toUpperCase()}] ${l.metric}:** ${l.team_k}/${l.team_n} (${pct(l.team_rate)} vs ${pct(l.league_rate)} league, **${fmtSignedPP(l.lift_pp)}**, z=${l.z_score.toFixed(2)}, 95% CI ${ci})`
+      );
+    });
+    lines.push("", "## 2. Primary 5v5 Defensive Setups");
+    (profile.setups?.formations || []).slice(0, 3).forEach((f) => {
+      lines.push(
+        `- **${f.label}**: ${f.rounds}/${f.total_rounds} rds (${pct(f.rate)}) | Win rate ${pct(f.win_rate)} | Util anchor: ${f.primary_util_anchor} | Op anchor: ${f.primary_op_anchor}`
+      );
+    });
+    lines.push("", "## 3. Operator Profile & Timing Windows");
+    const op = profile.operator || {};
+    lines.push(
+      `- **Operator Rate:** ${op.operator_rounds || 0}/${op.total_rounds || 0} rds (${pct(op.operator_rate)}) | **Op Kills:** ${op.op_kills || 0} (${(op.kills_per_op_round || 0).toFixed(2)}/rd) | **First Bloods:** ${op.first_bloods || 0} (${pct(op.first_blood_rate)})`
+    );
+    const wk = op.window_kills || {};
+    lines.push(
+      `- **Kill Timing:** 0-20s: ${wk["0-20s"] || 0} | 20-40s: ${wk["20-40s"] || 0} | 40s+: ${wk["40s+"] || 0} | **Odin Rounds:** ${op.odin_rounds || 0}`
+    );
+    if (op.holders && op.holders.length) {
+      const h = op.holders[0];
+      lines.push(`- **Primary Holder:** ${h.player} (${cap(h.agent)}) — ${h.rounds} rds, ${h.op_kills} kills, ${h.first_bloods} FBs`);
+    }
+    lines.push("", "## 4. Sentinel Placeable Utility Clusters (Caster Position + Aim Yaw)");
+    (profile.utility?.placeable_summary || []).slice(0, 4).forEach((u) => {
+      const c = (u.clusters || [])[0];
+      if (c) {
+        lines.push(
+          `- **${cap(u.agent)} ${u.ability}:** Top zone **${c.zone}** (${c.casts}/${u.casts} casts, ${pct(c.cast_share)}), mean aim yaw ${c.mean_yaw_deg.toFixed(1)}°, primary window ${c.primary_window}`
+        );
+      }
+    });
+    lines.push("", "---", "_Generated by Holdfast on aggregated official GRID Sky's The Limit 2026 data (zero raw GRID events, zero Riot art)._");
+    return lines.join("\n");
+  }
+
+  function exportBriefMarkdown() {
+    const p = getCurrentProfile();
+    const md = buildCoachingBriefMarkdown(p);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(
+        () => showToast(`Copied Markdown brief for ${p.team} — ${cap(p.map)}`),
+        () => fallbackCopy(md, p)
+      );
+    } else {
+      fallbackCopy(md, p);
+    }
+  }
+
+  function fallbackCopy(text, p) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(`Copied Markdown brief for ${p.team} — ${cap(p.map)}`);
+    } catch {
+      showToast("Brief ready in preview panel");
+    }
+    document.body.removeChild(ta);
+  }
+
+  function downloadProfileJson() {
+    const p = getCurrentProfile();
+    if (!p) return;
+    const payload = {
+      exported_by: "Holdfast Workbench",
+      team: p.team,
+      circuit: p.circuit,
+      map: p.map,
+      defense_rounds: p.defense_rounds,
+      league_baseline_rounds: p.league_baseline_rounds,
+      lifts: p.lifts,
+      setups: p.setups,
+      operator: p.operator,
+      utility: p.utility,
+      temporal_validation: p.temporal_validation,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const slug = `${p.team}-${p.map}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    a.href = url;
+    a.download = `holdfast-brief-${slug}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded holdfast-brief-${slug}.json`);
+  }
+
+  function syncSelectors() {
+    const teamSelect = $("#team-select");
+    const mapSelect = $("#map-select");
+    const teams = getFilteredTeams();
+
+    if (!teams.some((t) => t.team === state.team) && teams.length) {
+      state.team = teams[0].team;
+    }
+
+    teamSelect.innerHTML = teams
+      .map(
+        (t) =>
+          `<option value="${esc(t.team)}" ${t.team === state.team ? "selected" : ""}>${t.is_cloud9 ? "★ " : ""}${esc(t.team)} (${t.defense_rounds} rds)</option>`
+      )
+      .join("");
+
+    const profiles = getTeamProfiles(state.team);
+    if (!profiles.some((p) => p.map === state.map) && profiles.length) {
+      state.map = profiles[0].map;
+    }
+
+    mapSelect.innerHTML = profiles
+      .map(
+        (p) =>
+          `<option value="${esc(p.map)}" ${p.map === state.map ? "selected" : ""}>${esc(cap(p.map))} (${p.defense_rounds} rds)</option>`
+      )
+      .join("");
+
+    $$("#quick-pills .quick-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.team === state.team);
+    });
+  }
+
+  /* ---------------- VIEW 1: TACTICAL COMMAND ---------------- */
+  function renderCommand() {
+    const p = getCurrentProfile();
+    if (!p) return;
+    const geom = state.data.map_geometries[p.map];
+
+    $("#map-eyebrow").textContent = `${p.circuit.toUpperCase()} · ${p.series_count} SERIES · PATCHES ${(p.patches || []).slice(-3).join(", ")}`;
+    $("#map-heading").textContent = `${p.team} — ${cap(p.map)}`;
+    $("#lift-baseline-badge").textContent = `vs ${p.league_baseline_rounds} league rds`;
+
+    // Formation selector pills
+    const formations = p.setups?.formations || [];
+    if (state.formationIndex >= formations.length) state.formationIndex = 0;
+    const formEl = $("#formation-pills");
+    formEl.innerHTML =
+      `<span class="subbar-label">Setup:</span>` +
+      formations
+        .slice(0, 4)
+        .map(
+          (f, idx) =>
+            `<button class="mini-pill ${idx === state.formationIndex ? "active" : ""}" data-formation="${idx}" type="button">${esc(f.label)} (${pct(f.rate, 0)})</button>`
+        )
+        .join("");
+    formEl.querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.formationIndex = Number(b.dataset.formation);
+        renderCommand();
+      });
+    });
+
+    // KPI tiles
+    const op = p.operator || {};
+    $("#command-kpis").innerHTML = `
+      <div class="kpi-tile">
+        <div class="kpi-label">Defense Rounds</div>
+        <div class="kpi-value">${p.defense_rounds}</div>
+        <div class="kpi-sub">${p.series_count} series · ${p.players?.length || 5} players</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label">Placeable Utility</div>
+        <div class="kpi-value">${p.utility?.placeable_rounds || 0}</div>
+        <div class="kpi-sub">${pct((p.utility?.placeable_rounds || 0) / Math.max(1, p.defense_rounds))} of def rounds</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label">Operator Presence</div>
+        <div class="kpi-value">${pct(op.operator_rate)}</div>
+        <div class="kpi-sub">${op.operator_rounds || 0} rds · ${op.op_kills || 0} Op kills</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label">3+ Lane Stack Rate</div>
+        <div class="kpi-value">${pct(p.setups?.stack_rate)}</div>
+        <div class="kpi-sub">Depth ${(p.setups?.mean_aggression_depth || 0).toFixed(2)}</div>
+      </div>
+    `;
+
+    // Lift cards
+    const lifts = p.lifts || [];
+    $("#lift-list").innerHTML = lifts.length
+      ? lifts
+          .slice(0, 6)
+          .map((l) => {
+            const vClass =
+              l.verdict === "confirmed_tell"
+                ? "verdict-confirmed"
+                : l.verdict === "emerging_tendency"
+                ? "verdict-emerging"
+                : "verdict-baseline";
+            const vLabel =
+              l.verdict === "confirmed_tell"
+                ? "CONFIRMED TELL"
+                : l.verdict === "emerging_tendency"
+                ? "EMERGING"
+                : "BASELINE";
+            const ci = l.wilson_ci_95
+              ? `[${pct(l.wilson_ci_95[0], 0)}–${pct(l.wilson_ci_95[1], 0)}]`
+              : "—";
+            return `
+              <div class="lift-card">
+                <div class="lift-top">
+                  <span class="lift-metric">${esc(l.metric)}</span>
+                  <span class="verdict-pill ${vClass}">${vLabel}</span>
+                </div>
+                <div class="bar-pair">
+                  <div class="bar-track"><div class="bar-fill-team ${l.lift_pp < 0 ? "neg" : ""}" style="width:${Math.min(100, Math.max(2, l.team_rate * 100)).toFixed(1)}%"></div></div>
+                  <div class="bar-track"><div class="bar-fill-league" style="width:${Math.min(100, Math.max(2, l.league_rate * 100)).toFixed(1)}%"></div></div>
+                </div>
+                <div class="lift-stats">
+                  <span>n=${l.team_k}/${l.team_n} (${pct(l.team_rate)} vs ${pct(l.league_rate)})</span>
+                  <span class="${l.lift_pp >= 0 ? "lift-pos" : "lift-neg"}">${fmtSignedPP(l.lift_pp)}</span>
+                  <span>z=${l.z_score.toFixed(2)} · CI ${ci}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<div class="empty-state">No statistically elevated lifts on this map.</div>`;
+
+    // Profile temporal validation mini-card
+    const ptv = p.temporal_validation || {};
+    $("#profile-validation-card").innerHTML = ptv.folds
+      ? `
+        <div class="eyebrow">PROFILE WALK-FORWARD HOLDOUT</div>
+        <div class="val-mini-row">
+          <span>${ptv.folds} chronological folds (${ptv.test_rounds} test rds)</span>
+          <span class="lift-pos">Setup Top-2: ${pct(ptv.setup_holdfast_top2_rate)} vs ${pct(ptv.setup_league_top2_rate)}</span>
+        </div>
+      `
+      : `
+        <div class="eyebrow">PROFILE WALK-FORWARD HOLDOUT</div>
+        <div class="val-mini-row">
+          <span>Single-series sample on ${esc(cap(p.map))}</span>
+          <span class="mono-pill">See 555-Fold Global Panel</span>
+        </div>
+      `;
+
+    renderTacticalSvg(p, geom, formations[state.formationIndex]);
+  }
+
+  function renderTacticalSvg(profile, geom, activeFormation) {
+    const svg = $("#tactical-svg");
+    if (!geom) {
+      svg.innerHTML = "";
+      return;
+    }
+    const W = 800;
+    const H = 540;
+    const padX = 76;
+    const padY = 46;
+    const innerW = W - padX * 2;
+    const innerH = H - padY * 2;
+    const px = (nx) => padX + nx * innerW;
+    const py = (ny) => padY + ny * innerH;
+    const pts = (arr) => arr.map(([x, y]) => `${px(x).toFixed(1)},${py(y).toFixed(1)}`).join(" ");
+
+    const parts = [];
+    parts.push(`
+      <defs>
+        <linearGradient id="hullGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#141C2E" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#0B101C" stop-opacity="0.98"/>
+        </linearGradient>
+        <radialGradient id="opGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.48"/>
+          <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="utilGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#10B981" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+        </radialGradient>
+        <marker id="arrowEmerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+        </marker>
+        <marker id="arrowAxis" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+        </marker>
+      </defs>
+    `);
+
+    // Subtle tactical blueprint grid
+    for (let gx = 40; gx < W; gx += 40) {
+      parts.push(`<line x1="${gx}" y1="0" x2="${gx}" y2="${H}" stroke="rgba(148,163,184,0.045)" stroke-width="1"/>`);
+    }
+    for (let gy = 40; gy < H; gy += 40) {
+      parts.push(`<line x1="0" y1="${gy}" x2="${W}" y2="${gy}" stroke="rgba(148,163,184,0.045)" stroke-width="1"/>`);
+    }
+
+    // Outer procedural map hull
+    if (geom.hull && geom.hull.length >= 3) {
+      parts.push(
+        `<polygon points="${pts(geom.hull)}" fill="url(#hullGrad)" stroke="rgba(56,189,248,0.34)" stroke-width="1.8"/>`
+      );
+    }
+
+    // Lane corridor hulls
+    const laneStyles = {
+      Left: "rgba(56,189,248,0.08)",
+      Mid: "rgba(148,163,184,0.07)",
+      Right: "rgba(16,185,129,0.08)",
+    };
+    Object.entries(geom.lanes || {}).forEach(([laneName, lane]) => {
+      if (lane.hull && lane.hull.length >= 3) {
+        parts.push(
+          `<polygon points="${pts(lane.hull)}" fill="${laneStyles[laneName] || "rgba(255,255,255,0.04)"}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="4 4" stroke-width="1"/>`
+        );
+      }
+      parts.push(
+        `<text x="${px(lane.nx).toFixed(1)}" y="${(py(lane.ny) - 18).toFixed(1)}" text-anchor="middle" fill="rgba(148,163,184,0.55)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" letter-spacing="1.5">${laneName.toUpperCase()} LANE</text>`
+      );
+    });
+
+    // DEF -> ATK canonical axis
+    if (geom.defender_centroid && geom.attacker_centroid) {
+      const [dx, dy] = geom.defender_centroid;
+      const [ax, ay] = geom.attacker_centroid;
+      parts.push(`
+        <line x1="${px(dx).toFixed(1)}" y1="${py(dy).toFixed(1)}" x2="${px(ax).toFixed(1)}" y2="${py(ay).toFixed(1)}" stroke="rgba(148,163,184,0.35)" stroke-width="1.4" stroke-dasharray="5 5" marker-end="url(#arrowAxis)"/>
+        <circle cx="${px(dx).toFixed(1)}" cy="${py(dy).toFixed(1)}" r="5" fill="#38BDF8" stroke="#06080E" stroke-width="1.5"/>
+        <text x="${(px(dx) + 9).toFixed(1)}" y="${(py(dy) + 4).toFixed(1)}" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">DEF</text>
+        <circle cx="${px(ax).toFixed(1)}" cy="${py(ay).toFixed(1)}" r="5" fill="#F43F5E" stroke="#06080E" stroke-width="1.5"/>
+        <text x="${(px(ax) + 9).toFixed(1)}" y="${(py(ay) + 4).toFixed(1)}" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">ATK</text>
+      `);
+    }
+
+    // Layer 3: 5v5 Defensive Setups
+    if (state.layers.setups && activeFormation && activeFormation.lane_centroids) {
+      const anchors = Object.entries(activeFormation.lane_centroids).filter(([, c]) => c && c.avg_players > 0);
+      if (anchors.length >= 2) {
+        for (let i = 0; i < anchors.length - 1; i++) {
+          const a = anchors[i][1];
+          const b = anchors[i + 1][1];
+          parts.push(
+            `<line x1="${px(a.nx).toFixed(1)}" y1="${py(a.ny).toFixed(1)}" x2="${px(b.nx).toFixed(1)}" y2="${py(b.ny).toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="2" stroke-dasharray="3 4"/>`
+          );
+        }
+      }
+      anchors.forEach(([laneName, c]) => {
+        const cx = px(c.nx);
+        const cy = py(c.ny);
+        const r = 13 + Math.min(10, c.avg_players * 4);
+        const tt = esc(JSON.stringify({
+          title: `5v5 Setup ${activeFormation.label} — ${laneName}`,
+          meta: `${c.avg_players.toFixed(1)} avg defenders · ${activeFormation.rounds}/${activeFormation.total_rounds} rds (${pct(activeFormation.rate)})`,
+          body: `Win rate: ${pct(activeFormation.win_rate)} · Primary Util: ${activeFormation.primary_util_anchor} · Op Anchor: ${activeFormation.primary_op_anchor}`
+        }));
+        parts.push(`
+          <g class="svg-hit" data-tooltip="${tt}">
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="rgba(56,189,248,0.16)" stroke="#38BDF8" stroke-width="2"/>
+            <text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">${c.avg_players.toFixed(1)}</text>
+          </g>
+        `);
+      });
+    }
+
+    // Layer 2: Operator Risk Zones
+    if (state.layers.operator && profile.operator?.risk_zones?.length) {
+      const winKey = state.opWindow;
+      const winKills = profile.operator.window_kills || {};
+      const winShare = winKey === "ALL" ? 1 : (profile.operator.window_kill_shares?.[winKey] ?? 0.33);
+      const scaleFactor = winKey === "ALL" ? 1 : 0.65 + winShare * 0.9;
+      profile.operator.risk_zones.slice(0, 6).forEach((rz) => {
+        const cx = px(rz.nx);
+        const cy = py(rz.ny);
+        const outerR = Math.max(20, Math.min(44, (18 + rz.share * 34) * scaleFactor));
+        const innerR = Math.max(7, Math.min(14, 7 + rz.share * 10));
+        const winNote = winKey === "ALL"
+          ? `Kills by window: 0-20s (${winKills["0-20s"] || 0}), 20-40s (${winKills["20-40s"] || 0}), 40s+ (${winKills["40s+"] || 0})`
+          : `Selected window ${winKey}: ${winKills[winKey] || 0} Op kills (${pct(winShare)} share)`;
+        const tt = esc(JSON.stringify({
+          title: `Operator Risk Zone — ${rz.zone}`,
+          meta: `${rz.rounds} Op rounds (${pct(rz.share)} of team Op holds)`,
+          body: winNote
+        }));
+        parts.push(`
+          <g class="svg-hit" data-tooltip="${tt}">
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${outerR.toFixed(1)}" fill="url(#opGlow)"/>
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${innerR.toFixed(1)}" fill="rgba(245,158,11,0.28)" stroke="#F59E0B" stroke-width="2"/>
+            <text x="${cx.toFixed(1)}" y="${(cy - innerR - 5).toFixed(1)}" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">OP ${pct(rz.share, 0)}</text>
+          </g>
+        `);
+      });
+    }
+
+    // Layer 1: Placeable Utility + Sightline Yaw Vectors
+    if (state.layers.utility && profile.utility?.placeable_summary?.length) {
+      const clusters = [];
+      profile.utility.placeable_summary.forEach((u) => {
+        (u.clusters || []).slice(0, 2).forEach((c) => {
+          clusters.push({ agent: u.agent, ability: u.ability, totalCasts: u.casts, c });
+        });
+      });
+      clusters
+        .sort((a, b) => b.c.casts - a.c.casts)
+        .slice(0, 9)
+        .forEach(({ agent, ability, c }) => {
+          const cx = px(c.caster_nx);
+          const cy = py(c.caster_ny);
+          const r = Math.max(6, Math.min(13, 5 + Math.sqrt(c.casts) * 1.1));
+          const vx = c.mean_aim_vx || 0;
+          const vy = c.mean_aim_vy || 0;
+          const mag = Math.hypot(vx, vy) || 1;
+          const vecLen = 28 + Math.min(18, c.casts * 0.5);
+          const tx = cx + (vx / mag) * vecLen;
+          const ty = cy + (vy / mag) * vecLen;
+          const sample = (c.evidence_samples || [])[0];
+          const sampleText = sample ? `Sample: Series #${sample.series_id} R${sample.round_number} (${sample.elapsed_sec}s)` : "";
+          const tt = esc(JSON.stringify({
+            title: `${cap(agent)} — ${ability} (${c.zone})`,
+            meta: `${c.casts} casts (${pct(c.cast_share)}) · Aim Yaw ${c.mean_yaw_deg.toFixed(1)}° · ${c.primary_window}`,
+            body: `Caster position + sightline vector. ${sampleText}`
+          }));
+          parts.push(`
+            <g class="svg-hit" data-tooltip="${tt}">
+              <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 2.1).toFixed(1)}" fill="url(#utilGlow)"/>
+              <line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#10B981" stroke-width="2.2" marker-end="url(#arrowEmerald)"/>
+              <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#10B981" stroke="#06080E" stroke-width="1.6"/>
+              <text x="${(cx + r + 5).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" fill="#A7F3D0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">${esc(ability)} (${c.casts})</text>
+            </g>
+          `);
+        });
+    }
+
+    // Top-left map HUD stamp
+    parts.push(`
+      <g transform="translate(18, 22)">
+        <rect x="0" y="-12" width="215" height="24" rx="6" fill="rgba(6,8,14,0.82)" stroke="rgba(148,163,184,0.2)"/>
+        <text x="10" y="4" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">${esc(pMapLabel(profile.map))} · ${geom.rounds_observed} LEAGUE RDS</text>
+      </g>
+    `);
+
+    svg.innerHTML = parts.join("");
+
+    // Wire tooltips
+    const tooltip = $("#map-tooltip");
+    const stage = $("#map-stage");
+    svg.querySelectorAll(".svg-hit").forEach((node) => {
+      node.style.cursor = "pointer";
+      node.addEventListener("mouseenter", (e) => {
+        const info = JSON.parse(node.dataset.tooltip);
+        tooltip.innerHTML = `<h4>${esc(info.title)}</h4><div class="tt-meta">${esc(info.meta)}</div><p>${esc(info.body)}</p>`;
+        tooltip.classList.remove("hidden");
+        positionTooltip(e, stage, tooltip);
+      });
+      node.addEventListener("mousemove", (e) => positionTooltip(e, stage, tooltip));
+      node.addEventListener("mouseleave", () => tooltip.classList.add("hidden"));
+    });
+  }
+
+  function pMapLabel(m) {
+    return (m || "").toUpperCase();
+  }
+
+  function positionTooltip(e, stage, tooltip) {
+    const rect = stage.getBoundingClientRect();
+    let x = e.clientX - rect.left + 14;
+    let y = e.clientY - rect.top + 14;
+    if (x + 280 > rect.width) x = Math.max(8, x - 296);
+    if (y + 110 > rect.height) y = Math.max(8, y - 110);
+    tooltip.style.left = x + "px";
+    tooltip.style.top = y + "px";
+  }
+
+  /* ---------------- VIEW 2: PLAYBOOK & SELF-SCOUT ---------------- */
+  function renderPlaybook() {
+    const source =
+      state.playbookMode === "self_scout"
+        ? state.data.cloud9_self_scout
+        : state.data.top_rival_anti_strats;
+
+    const filtered = source.filter((item) => {
+      if (state.playbookCategory !== "ALL" && item.category !== state.playbookCategory) return false;
+      if (state.playbookCurrentOnly && item.team !== state.team) return false;
+      if (state.circuit !== "ALL" && item.circuit !== state.circuit) return false;
+      return true;
+    });
+
+    $("#playbook-cards").innerHTML = filtered.length
+      ? filtered
+          .map((item) => {
+            const ev = item.evidence || {};
+            const vClass = item.verdict === "confirmed_tell" ? "verdict-confirmed" : "verdict-emerging";
+            const vLabel = item.verdict === "confirmed_tell" ? "CONFIRMED TELL" : "EMERGING";
+            const sample = (ev.sample_rounds || [])[0];
+            const sampleRef = sample ? `GRID #${sample.series_id} · R${sample.round_number}` : "Aggregated";
+            return `
+              <article class="strat-card ${item.mode === "self_scout" ? "self-scout" : ""}">
+                <div class="strat-meta">
+                  <span class="team-tag">${esc(item.team)} · ${esc(cap(item.map))} · ${esc(item.circuit)}</span>
+                  <span class="verdict-pill ${vClass}">${vLabel}</span>
+                </div>
+                <h3 class="strat-title">${esc(item.title)}</h3>
+                <p class="strat-action">${esc(item.action)}</p>
+                <div class="strat-evidence">
+                  <div class="ev-cell"><span>Sample</span><strong>${ev.k}/${ev.n} (${pct(ev.team_rate)})</strong></div>
+                  <div class="ev-cell"><span>Lift vs League</span><strong class="${ev.lift_pp >= 0 ? "lift-pos" : "lift-neg"}">${fmtSignedPP(ev.lift_pp)}</strong></div>
+                  <div class="ev-cell"><span>z-score / 95% CI</span><strong>z=${(ev.z_score || 0).toFixed(2)}</strong></div>
+                </div>
+                <div class="strat-footer">
+                  <span>${esc(sampleRef)}</span>
+                  <button class="btn btn-secondary btn-sm inspect-map-btn" data-team="${esc(item.team)}" data-map="${esc(item.map)}" type="button">Inspect on Map →</button>
+                </div>
+              </article>
+            `;
+          })
+          .join("")
+      : `<div class="empty-state" style="grid-column:1/-1">No cards match the active filters. Uncheck "Selected team only" or switch circuit.</div>`;
+
+    $$(".inspect-map-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.circuit = "ALL";
+        $("#circuit-select").value = "ALL";
+        state.team = btn.dataset.team;
+        state.map = btn.dataset.map;
+        state.formationIndex = 0;
+        syncSelectors();
+        switchView("command");
+      });
+    });
+
+    const p = getCurrentProfile();
+    $("#brief-title").textContent = `${p.team} — ${cap(p.map)} Brief`;
+    $("#brief-preview").textContent = buildCoachingBriefMarkdown(p);
+  }
+
+  /* ---------------- VIEW 3: OPERATOR & SENTINEL LAB ---------------- */
+  function renderLab() {
+    const p = getCurrentProfile();
+    if (!p) return;
+    const op = p.operator || {};
+
+    $("#lab-heading").textContent = `Operator & Sentinel Lab — ${p.team} (${cap(p.map)})`;
+    $("#lab-op-badge").textContent = `${op.operator_rounds || 0}/${op.total_rounds || 0} Op rds`;
+    $("#lab-circuit-badge").textContent = state.circuit === "ALL" ? "All Circuits" : state.circuit;
+
+    $("#lab-op-kpis").innerHTML = `
+      <div class="kpi-chip"><span>Op Rate</span><strong>${pct(op.operator_rate)}</strong></div>
+      <div class="kpi-chip"><span>Op Kills / Rd</span><strong>${(op.kills_per_op_round || 0).toFixed(2)}</strong></div>
+      <div class="kpi-chip"><span>First Bloods</span><strong>${op.first_bloods || 0} (${pct(op.first_blood_rate)})</strong></div>
+      <div class="kpi-chip"><span>Transfers / Odin</span><strong>${op.transfers || 0} / ${op.odin_rounds || 0}</strong></div>
+    `;
+
+    // Player holders table
+    const holders = op.holders || [];
+    $("#lab-holders-table").innerHTML = holders.length
+      ? `
+        <table class="data-table">
+          <thead><tr><th>Player</th><th>Agent</th><th>Op Rds</th><th>Share</th><th>Op Kills</th><th>FBs</th></tr></thead>
+          <tbody>
+            ${holders
+              .map(
+                (h) => `<tr>
+                  <td><strong>${esc(h.player)}</strong></td>
+                  <td>${esc(cap(h.agent))}</td>
+                  <td class="mono">${h.rounds}</td>
+                  <td class="mono">${pct(h.share_of_op_rounds)}</td>
+                  <td class="mono">${h.op_kills}</td>
+                  <td class="mono">${h.first_bloods}</td>
+                </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `
+      : `<div class="empty-state">No defense Operator holds recorded for ${esc(p.team)} on ${esc(cap(p.map))}.</div>`;
+
+    // Timing, Depth, Lane distribution bars
+    const wk = op.window_kills || {};
+    const ws = op.window_kill_shares || {};
+    const db = op.depth_breakdown || {};
+    const lb = op.lane_breakdown || {};
+
+    const renderDist = (title, rows) => `
+      <div class="mini-bar-group">
+        <h4>${title}</h4>
+        ${rows
+          .map(
+            ([label, count, rate]) => `
+            <div class="dist-row">
+              <div class="dist-head"><span>${label}</span><span>${count} (${pct(rate, 0)})</span></div>
+              <div class="bar-track"><div class="bar-fill-team" style="width:${Math.min(100, (rate || 0) * 100).toFixed(1)}%"></div></div>
+            </div>`
+          )
+          .join("")}
+      </div>
+    `;
+
+    $("#lab-op-bars").innerHTML =
+      renderDist("Kill Timing Window", [
+        ["0–20s Early", wk["0-20s"] || 0, ws["0-20s"] || 0],
+        ["20–40s Mid", wk["20-40s"] || 0, ws["20-40s"] || 0],
+        ["40s+ Late", wk["40s+"] || 0, ws["40s+"] || 0],
+      ]) +
+      renderDist("Hold Depth", [
+        ["Aggressive Front", db.aggressive?.count || 0, db.aggressive?.rate || 0],
+        ["Mid Anchor", db.mid_anchor?.count || 0, db.mid_anchor?.rate || 0],
+        ["Passive Deep", db.passive_deep?.count || 0, db.passive_deep?.rate || 0],
+      ]) +
+      renderDist("Lane Split", [
+        ["Left", lb.Left?.count || 0, lb.Left?.rate || 0],
+        ["Mid", lb.Mid?.count || 0, lb.Mid?.rate || 0],
+        ["Right", lb.Right?.count || 0, lb.Right?.rate || 0],
+      ]);
+
+    // Circuit-wide Operator leaderboard
+    const topOp = state.data.profiles
+      .filter((x) => (state.circuit === "ALL" || x.circuit === state.circuit) && (x.operator?.operator_rounds || 0) >= 6)
+      .sort((a, b) => (b.operator?.op_kills || 0) - (a.operator?.op_kills || 0))
+      .slice(0, 14);
+
+    $("#lab-op-leaderboard").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Team</th><th>Map</th><th>Op Rds</th><th>Op Rate</th><th>Kills</th><th>Top Holder</th></tr></thead>
+        <tbody>
+          ${topOp
+            .map((x) => {
+              const h = (x.operator?.holders || [])[0];
+              return `<tr class="clickable op-row" data-team="${esc(x.team)}" data-map="${esc(x.map)}">
+                <td><strong>${esc(x.team)}</strong></td>
+                <td>${esc(cap(x.map))}</td>
+                <td class="mono">${x.operator.operator_rounds}</td>
+                <td class="mono">${pct(x.operator.operator_rate)}</td>
+                <td class="mono">${x.operator.op_kills}</td>
+                <td>${h ? esc(h.player) : "—"}</td>
+              </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    `;
+
+    $$(".op-row").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        state.team = tr.dataset.team;
+        state.map = tr.dataset.map;
+        syncSelectors();
+        renderLab();
+      });
+    });
+
+    // Sentinel Placeable Utility Breakdown
+    const placeables = p.utility?.placeable_summary || [];
+    const abilities = ["ALL", ...new Set(placeables.map((u) => u.ability))];
+    if (!abilities.includes(state.abilityFilter)) state.abilityFilter = "ALL";
+
+    $("#ability-filter-pills").innerHTML = abilities
+      .map(
+        (ab) =>
+          `<button class="mini-pill ${ab === state.abilityFilter ? "active" : ""}" data-ability="${esc(ab)}" type="button">${ab === "ALL" ? "All Abilities" : esc(ab)}</button>`
+      )
+      .join("");
+    $$("#ability-filter-pills button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.abilityFilter = b.dataset.ability;
+        renderLab();
+      });
+    });
+
+    const visiblePlaceables = placeables.filter(
+      (u) => state.abilityFilter === "ALL" || u.ability === state.abilityFilter
+    );
+
+    $("#sentinel-grid").innerHTML = visiblePlaceables.length
+      ? visiblePlaceables
+          .map((u) => {
+            const clustersHtml = (u.clusters || [])
+              .slice(0, 3)
+              .map((c) => {
+                const rad = ((c.mean_yaw_deg || 0) * Math.PI) / 180;
+                const x2 = (11 + Math.cos(rad) * 7.5).toFixed(1);
+                const y2 = (11 + Math.sin(rad) * 7.5).toFixed(1);
+                return `
+                  <div class="cluster-item">
+                    <div>
+                      <strong>${esc(c.zone)}</strong>
+                      <div style="color:var(--text-dim);font-size:10.5px">${c.casts} casts (${pct(c.cast_share)}) · ${c.primary_window}</div>
+                    </div>
+                    <span class="yaw-compass" title="Mean aim direction">
+                      <svg width="22" height="22" viewBox="0 0 22 22">
+                        <circle cx="11" cy="11" r="9.5" fill="none" stroke="rgba(16,185,129,0.35)" stroke-width="1.2"/>
+                        <line x1="11" y1="11" x2="${x2}" y2="${y2}" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="11" cy="11" r="2" fill="#FFFFFF"/>
+                      </svg>
+                      ${c.mean_yaw_deg.toFixed(0)}°
+                    </span>
+                  </div>
+                `;
+              })
+              .join("");
+
+            return `
+              <div class="sentinel-card">
+                <div class="sentinel-head">
+                  <div>
+                    <div class="eyebrow">${esc(u.agent)}</div>
+                    <div class="sentinel-name">${esc(u.ability)}</div>
+                  </div>
+                  <span class="mono-pill">${u.casts} casts · ${pct(u.usage_rate_on_agent)}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-muted)">
+                  Top anchor: <strong style="color:#FFF">${esc(u.top_zone)}</strong> (${pct(u.top_cluster_share)} concentration)
+                </div>
+                <div class="cluster-list">${clustersHtml}</div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<div class="empty-state" style="grid-column:1/-1">No Tier-1 Sentinel placeable casts on this map. Try Cloud9 Haven, Cloud9 GC Ascent, or KRÜ Esports Icebox.</div>`;
+  }
+
+  /* ---------------- VIEW 4: WALK-FORWARD VALIDATION ---------------- */
+  function renderValidation() {
+    const tv = state.data.temporal_validation;
+    const s = tv.setup_top2;
+    const u = tv.placeable_utility_top2;
+    const o = tv.operator_prediction;
+
+    $("#val-kpi-grid").innerHTML = `
+      <div class="val-kpi-card">
+        <div class="kpi-label">5v5 Setup Top-2 Accuracy</div>
+        <div class="val-kpi-main">${pct(s.holdfast_hit_rate, 2)}</div>
+        <div class="val-kpi-delta lift-pos">+${s.delta_pp.toFixed(2)} pp vs League (${pct(s.league_baseline_hit_rate, 2)})</div>
+        <div class="kpi-sub">Brier: ${s.holdfast_brier.toFixed(4)} vs ${s.league_baseline_brier.toFixed(4)} · ${s.rounds_evaluated.toLocaleString()} rds</div>
+      </div>
+      <div class="val-kpi-card">
+        <div class="kpi-label">Placeable Utility Top-2</div>
+        <div class="val-kpi-main">${pct(u.holdfast_hit_rate, 2)}</div>
+        <div class="val-kpi-delta lift-pos">+${u.delta_pp.toFixed(2)} pp vs League (${pct(u.league_baseline_hit_rate, 2)})</div>
+        <div class="kpi-sub">${u.casts_evaluated.toLocaleString()} unseen Sentinel casts evaluated</div>
+      </div>
+      <div class="val-kpi-card">
+        <div class="kpi-label">Operator Presence Brier</div>
+        <div class="val-kpi-main">${o.holdfast_brier.toFixed(4)}</div>
+        <div class="val-kpi-delta lift-pos">−${o.brier_improvement.toFixed(4)} better vs League (${o.league_baseline_brier.toFixed(4)})</div>
+        <div class="kpi-sub">Lower is better · ${o.rounds_evaluated.toLocaleString()} defense rounds</div>
+      </div>
+      <div class="val-kpi-card honest">
+        <div class="kpi-label">Operator Lane Top-1 (Honest)</div>
+        <div class="val-kpi-main">${pct(o.holdfast_lane_top1_rate, 2)}</div>
+        <div class="val-kpi-delta" style="color:var(--amber)">${o.lane_delta_pp.toFixed(2)} pp vs League (${pct(o.league_baseline_lane_top1_rate, 2)})</div>
+        <div class="kpi-sub">${o.lane_rounds_evaluated.toLocaleString()} Op rounds — high round-to-round rotation</div>
+      </div>
+    `;
+
+    // Clean SVG benchmark bar chart
+    const bars = [
+      { label: "5v5 Setup Top-2", hf: s.holdfast_hit_rate * 100, lg: s.league_baseline_hit_rate * 100, unit: "%" },
+      { label: "Placeable Utility Top-2", hf: u.holdfast_hit_rate * 100, lg: u.league_baseline_hit_rate * 100, unit: "%" },
+      { label: "Operator Lane Top-1", hf: o.holdfast_lane_top1_rate * 100, lg: o.league_baseline_lane_top1_rate * 100, unit: "%" },
+      { label: "Setup Calibration (1−Brier)", hf: (1 - s.holdfast_brier) * 100, lg: (1 - s.league_baseline_brier) * 100, unit: "%" },
+    ];
+
+    const chartW = 620;
+    const chartH = 250;
+    const rowsSvg = bars
+      .map((b, idx) => {
+        const y = 26 + idx * 54;
+        const maxBar = 320;
+        const hfW = (b.hf / 65) * maxBar;
+        const lgW = (b.lg / 65) * maxBar;
+        return `
+          <g transform="translate(0, ${y})">
+            <text x="8" y="13" fill="#E2E8F0" font-family="Inter, sans-serif" font-size="12" font-weight="600">${b.label}</text>
+            <rect x="200" y="0" width="${hfW.toFixed(1)}" height="14" rx="4" fill="#38BDF8"/>
+            <text x="${(208 + hfW).toFixed(1)}" y="11" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">${b.hf.toFixed(2)}${b.unit}</text>
+            <rect x="200" y="18" width="${lgW.toFixed(1)}" height="11" rx="4" fill="rgba(148,163,184,0.42)"/>
+            <text x="${(208 + lgW).toFixed(1)}" y="27" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5">${b.lg.toFixed(2)}${b.unit} (League)</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    $("#val-chart-svg").innerHTML = `
+      <svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:auto;display:block">
+        <g transform="translate(200, 6)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="#38BDF8"/><text x="15" y="9" fill="#CBD5E1" font-size="11" font-family="JetBrains Mono, monospace">Holdfast Walk-Forward</text>
+          <rect x="175" y="0" width="10" height="10" rx="2" fill="rgba(148,163,184,0.45)"/><text x="190" y="9" fill="#94A3B8" font-size="11" font-family="JetBrains Mono, monospace">League Baseline</text>
+        </g>
+        ${rowsSvg}
+      </svg>
+    `;
+
+    $("#honesty-metrics").innerHTML = `
+      <div class="kpi-tile"><div class="kpi-label">Setup Brier Gain</div><div class="kpi-value lift-pos">−0.0264</div><div class="kpi-sub">0.6881 vs 0.7145</div></div>
+      <div class="kpi-tile"><div class="kpi-label">Zero Future Leakage</div><div class="kpi-value">100%</div><div class="kpi-sub">Verified by unit tests</div></div>
+    `;
+
+    // Fold team filter
+    const foldTeams = ["ALL", ...new Set((tv.folds || []).map((f) => f.team))].sort((a, b) => {
+      if (a === "ALL") return -1;
+      if (b === "ALL") return 1;
+      return a.localeCompare(b);
+    });
+    const sel = $("#val-team-filter");
+    if (!sel.options.length) {
+      sel.innerHTML = foldTeams
+        .map((t) => `<option value="${esc(t)}">${t === "ALL" ? "All Teams (555 Folds)" : esc(t)}</option>`)
+        .join("");
+    }
+    sel.value = state.valTeamFilter;
+
+    const folds = (tv.folds || [])
+      .filter((f) => state.valTeamFilter === "ALL" || f.team === state.valTeamFilter)
+      .slice(0, 60);
+
+    $("#val-folds-table").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Team</th><th>Circuit</th><th>Map</th><th>Series</th><th>Test Date</th><th>Train / Test</th><th>Setup Top-2 (HF vs LG)</th><th>Util Top-2 (HF vs LG)</th></tr></thead>
+        <tbody>
+          ${folds
+            .map(
+              (f) => `<tr>
+                <td><strong>${esc(f.team)}</strong></td>
+                <td>${esc(f.circuit)}</td>
+                <td>${esc(cap(f.map))}</td>
+                <td class="mono">#${esc(f.test_series_id)}</td>
+                <td class="mono">${(f.test_date || "").slice(0, 10)}</td>
+                <td class="mono">${f.train_rounds} / ${f.test_rounds}</td>
+                <td class="mono">${pct(f.setup_hf_top2_rate)} vs ${pct(f.setup_lg_top2_rate)}</td>
+                <td class="mono">${f.util_casts_tested ? `${pct(f.util_hf_top2_rate)} vs ${pct(f.util_lg_top2_rate)}` : "—"}</td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  /* ---------------- VIEW 5: JETBRAINS & AI WORKFLOW ---------------- */
+  function renderJetBrains() {
+    const jb = state.jetbrains;
+    if (!jb) return;
+
+    const resolvedSum = Object.values(jb.resolved_findings || {}).reduce((a, b) => a + b, 0);
+    $("#jb-resolved-total").textContent = String(resolvedSum);
+    $("#jb-build-pill").textContent = jb.tool || "JetBrains PyCharm 2025.3";
+    $("#jb-command-box").innerHTML = `<strong>Command:</strong> ${esc(jb.command)}<br/><span style="color:var(--text-muted)">Scope: ${esc(jb.scope)} · Generated: ${esc(jb.generated_at_utc)}</span>`;
+
+    const keys = Object.keys(jb.before_refactoring || {});
+    const notes = {
+      PyUnusedLocalInspection: "Removed unused map_name params in export_aggregates.py & dead vars in counter_strats.py",
+      PyShadowingNamesInspection: "Renamed shadowed comprehension variable p → prof in utility.py",
+      PyRedundantParenthesesInspection: "Cleaned redundant tuple return parentheses in league_lift.py & models.py",
+      DuplicatedCode: "Extracted MapFrame._clamp_unit in models.py (2 intentional weak warnings remain in ingest.py:239,249)",
+      PyUnresolvedReferencesInspection: "Clean typed imports across all 9 modules",
+      PyTypeCheckerInspection: "Zero type-checker errors across dataclasses and analytics",
+      PyBroadExceptionInspection: "Zero broad exception handlers"
+    };
+
+    $("#jb-diff-table").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>PyCharm Inspection</th><th>Before</th><th>After</th><th>Delta</th><th>Concrete Refactoring</th></tr></thead>
+        <tbody>
+          ${keys
+            .map((k) => {
+              const bef = jb.before_refactoring[k] ?? 0;
+              const aft = jb.after_refactoring[k] ?? 0;
+              const diff = aft - bef;
+              const deltaHtml =
+                diff < 0
+                  ? `<span class="lift-pos">${diff} resolved</span>`
+                  : `<span style="color:var(--text-dim)">0 (clean)</span>`;
+              return `<tr>
+                <td class="mono"><strong>${esc(k)}</strong></td>
+                <td class="mono">${bef}</td>
+                <td class="mono"><strong>${aft}</strong></td>
+                <td class="mono">${deltaHtml}</td>
+                <td style="color:var(--text-muted)">${esc(notes[k] || "")}</td>
+              </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  /* ---------------- NAVIGATION & BOOT ---------------- */
+  function switchView(viewName) {
+    state.view = viewName;
+    $$(".nav-tab").forEach((btn) => {
+      const active = btn.dataset.view === viewName;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    $$(".view-section").forEach((sec) => {
+      sec.classList.toggle("active", sec.id === "view-" + viewName);
+    });
+    // Context bar stays visible on Views 1–3, hidden on global Views 4–5 for maximum clarity
+    $("#context-bar").classList.toggle("hidden", viewName === "validation" || viewName === "jetbrains");
+
+    if (viewName === "command") renderCommand();
+    else if (viewName === "playbook") renderPlaybook();
+    else if (viewName === "lab") renderLab();
+    else if (viewName === "validation") renderValidation();
+    else if (viewName === "jetbrains") renderJetBrains();
+  }
+
+  function wireEvents() {
+    $$(".nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    $("#circuit-select").addEventListener("change", (e) => {
+      state.circuit = e.target.value;
+      state.formationIndex = 0;
+      syncSelectors();
+      switchView(state.view);
+    });
+
+    $("#team-select").addEventListener("change", (e) => {
+      state.team = e.target.value;
+      state.formationIndex = 0;
+      syncSelectors();
+      switchView(state.view);
+    });
+
+    $("#map-select").addEventListener("change", (e) => {
+      state.map = e.target.value;
+      state.formationIndex = 0;
+      switchView(state.view);
+    });
+
+    $$("#quick-pills .quick-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const team = btn.dataset.team;
+        const found = state.data.teams.find((t) => t.team === team);
+        if (!found) return;
+        state.circuit = "ALL";
+        $("#circuit-select").value = "ALL";
+        state.team = team;
+        // Pick flagship map for quick scout
+        const preferred = {
+          "Cloud9": "haven",
+          "Cloud9 GC": "ascent",
+          "KRÜ Esports": "icebox",
+          "G2 Esports": "icebox",
+          "Evil Geniuses": "pearl"
+        };
+        const profiles = getTeamProfiles(team);
+        state.map = profiles.some((p) => p.map === preferred[team])
+          ? preferred[team]
+          : profiles[0]?.map || state.map;
+        state.formationIndex = 0;
+        syncSelectors();
+        switchView(state.view);
+      });
+    });
+
+    $$(".layer-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const layer = btn.dataset.layer;
+        state.layers[layer] = !state.layers[layer];
+        btn.classList.toggle("active", state.layers[layer]);
+        renderCommand();
+      });
+    });
+
+    $$("#op-window-pills .mini-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.opWindow = btn.dataset.window;
+        $$("#op-window-pills .mini-pill").forEach((b) => b.classList.toggle("active", b === btn));
+        renderCommand();
+      });
+    });
+
+    $$("[data-playbook-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.playbookMode = btn.dataset.playbookMode;
+        $$("[data-playbook-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderPlaybook();
+      });
+    });
+
+    $("#playbook-category").addEventListener("change", (e) => {
+      state.playbookCategory = e.target.value;
+      renderPlaybook();
+    });
+
+    $("#playbook-current-only").addEventListener("change", (e) => {
+      state.playbookCurrentOnly = e.target.checked;
+      renderPlaybook();
+    });
+
+    $("#val-team-filter").addEventListener("change", (e) => {
+      state.valTeamFilter = e.target.value;
+      renderValidation();
+    });
+
+    $("#btn-copy-brief").addEventListener("click", exportBriefMarkdown);
+    $("#btn-copy-brief-2").addEventListener("click", exportBriefMarkdown);
+    $("#btn-download-json").addEventListener("click", downloadProfileJson);
+    $("#btn-download-json-2").addEventListener("click", downloadProfileJson);
+  }
+
+  async function boot() {
+    try {
+      const [aggRes, jbRes] = await Promise.all([
+        fetch("data/holdfast-aggregates.json"),
+        fetch("jetbrains-inspection.json")
+      ]);
+      if (!aggRes.ok) throw new Error("Failed to load holdfast-aggregates.json");
+      if (!jbRes.ok) throw new Error("Failed to load jetbrains-inspection.json");
+      state.data = await aggRes.json();
+      state.jetbrains = await jbRes.json();
+
+      const inv = state.data.inventory;
+      $("#status-text").textContent = `${inv.series_analyzed} Series · ${inv.rounds_analyzed.toLocaleString()} Rds · GRID Compliant`;
+
+      wireEvents();
+      syncSelectors();
+      switchView("command");
+    } catch (err) {
+      console.error(err);
+      $("#status-text").textContent = "Data load error";
+      showToast("Error loading aggregates: " + err.message);
+    }
+  }
+
+  boot();
+})();
