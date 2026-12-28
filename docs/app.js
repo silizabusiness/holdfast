@@ -397,7 +397,7 @@
         );
       }
       parts.push(
-        `<text x="${px(lane.nx).toFixed(1)}" y="${(py(lane.ny) - 18).toFixed(1)}" text-anchor="middle" fill="rgba(148,163,184,0.55)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" letter-spacing="1.5">${laneName.toUpperCase()} LANE</text>`
+        `<text x="${px(lane.nx).toFixed(1)}" y="${(py(lane.ny) - 18).toFixed(1)}" text-anchor="middle" fill="rgba(148,163,184,0.55)" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" letter-spacing="1.4" paint-order="stroke" stroke="#06080E" stroke-width="3">${laneName.toUpperCase()} LANE</text>`
       );
     });
 
@@ -467,7 +467,7 @@
           <g class="svg-hit" data-tooltip="${tt}">
             <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${outerR.toFixed(1)}" fill="url(#opGlow)"/>
             <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${innerR.toFixed(1)}" fill="rgba(245,158,11,0.28)" stroke="#F59E0B" stroke-width="2"/>
-            <text x="${cx.toFixed(1)}" y="${(cy - innerR - 5).toFixed(1)}" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">OP ${pct(rz.share, 0)}</text>
+            <text x="${cx.toFixed(1)}" y="${(cy - innerR - 5).toFixed(1)}" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" paint-order="stroke" stroke="#06080E" stroke-width="3">OP ${pct(rz.share, 0)}</text>
           </g>
         `);
       });
@@ -506,7 +506,7 @@
               <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 2.1).toFixed(1)}" fill="url(#utilGlow)"/>
               <line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#10B981" stroke-width="2.2" marker-end="url(#arrowEmerald)"/>
               <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#10B981" stroke="#06080E" stroke-width="1.6"/>
-              <text x="${(cx + r + 5).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" fill="#A7F3D0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">${esc(ability)} (${c.casts})</text>
+              <text x="${(cx + r + 5).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" fill="#A7F3D0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" paint-order="stroke" stroke="#06080E" stroke-width="3">${esc(ability)} (${c.casts})</text>
             </g>
           `);
         });
