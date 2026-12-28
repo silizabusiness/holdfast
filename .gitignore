@@ -8,7 +8,7 @@
 *.sqlite3
 stl-hackathon-2026-grid-starter/
 raw/
-data/
+/data/
 meta/
 series.csv
 val/
