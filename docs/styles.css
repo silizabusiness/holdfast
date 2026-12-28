@@ -1198,3 +1198,167 @@ html, body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 12px;
+}
+
+/* View 5: JetBrains */
+.inline-code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--blue);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.jb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.jb-command-box {
+  background: #060910;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  color: var(--blue);
+  margin-bottom: 12px;
+  word-break: break-all;
+}
+
+.jb-artifacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.artifact-card {
+  background: rgba(6, 9, 16, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.artifact-path {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-bottom: 3px;
+}
+
+.artifact-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.workflow-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wf-step {
+  background: rgba(6, 9, 16, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 13px 14px;
+}
+
+.wf-num {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.wf-step h3 {
+  margin: 4px 0 6px;
+  font-size: 13.5px;
+  color: #FFFFFF;
+}
+
+.wf-step p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Footer & Toast */
+.site-footer {
+  position: relative;
+  z-index: 10;
+  border-top: 1px solid var(--border);
+  background: rgba(6, 8, 14, 0.9);
+}
+
+.footer-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 14px 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 100;
+  background: #0F172A;
+  color: #FFFFFF;
+  border: 1px solid var(--blue);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  border-radius: 10px;
+  padding: 10px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.toast.hidden {
+  display: none;
+}
+
+.empty-state {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 1140px) {
+  .command-grid,
+  .playbook-layout,
+  .lab-grid,
+  .val-charts-grid,
+  .jb-grid {
+    grid-template-columns: 1fr;
+  }
+  .val-kpi-grid,
+  .workflow-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sentinel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .playbook-cards,
+  .lab-split-bars,
+  .sentinel-grid,
+  .val-kpi-grid,
+  .workflow-steps {
+    grid-template-columns: 1fr;
+  }
+}
