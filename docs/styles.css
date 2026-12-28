@@ -1451,3 +1451,11 @@ html, body {
   #view-jetbrains .panel-header { flex-wrap: wrap; }
   #view-jetbrains .jb-grid > * { min-width: 0; }
 }
+
+@media (max-width: 380px) {
+  .mono-pill {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}
