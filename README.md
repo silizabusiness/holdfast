@@ -4,12 +4,12 @@
 
 <p align="center">
   <a href="https://silizabusiness.github.io/holdfast/"><img src="https://img.shields.io/badge/Live_demo-0ea5e9?style=for-the-badge" alt="Live demo"></a>
-  <img src="https://img.shields.io/badge/Video-334155?style=for-the-badge&logo=youtube&logoColor=white" alt="Demo video">
+  <a href="https://github.com/silizabusiness/holdfast/releases/download/v1.0.0/holdfast-demo.mp4"><img src="https://img.shields.io/badge/Video-Watch_demo_MP4-e11d48?style=for-the-badge" alt="Demo video"></a>
   <a href="https://github.com/silizabusiness/holdfast/blob/main/METHODOLOGY.md"><img src="https://img.shields.io/badge/Methodology-38bdf8?style=for-the-badge" alt="Methodology"></a>
   <a href="https://github.com/silizabusiness/holdfast/blob/main/docs/jetbrains-inspection.json"><img src="https://img.shields.io/badge/PyCharm_inspections-21a366?style=for-the-badge" alt="PyCharm inspections"></a>
 </p>
 
-**Demo video (YouTube):** `VIDEO_URL_PENDING`
+**Demo video:** [https://github.com/silizabusiness/holdfast/releases/download/v1.0.0/holdfast-demo.mp4](https://github.com/silizabusiness/holdfast/releases/download/v1.0.0/holdfast-demo.mp4)
 
 ### Verify in 30 seconds
 
