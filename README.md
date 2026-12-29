@@ -1,3 +1,27 @@
+<p align="center"><img src="media/readme-hero.jpg" alt="Holdfast live workbench: VALORANT tactical scouting on GRID data" width="100%"></p>
+
+<p align="center"><strong>VALORANT scouting for Cloud9: where rivals anchor Sentinels, when their Operator strikes, and where Cloud9 itself is predictable.</strong></p>
+
+<p align="center">
+  <a href="https://silizabusiness.github.io/holdfast/"><img src="https://img.shields.io/badge/Live_demo-0ea5e9?style=for-the-badge" alt="Live demo"></a>
+  <img src="https://img.shields.io/badge/Video-334155?style=for-the-badge&logo=youtube&logoColor=white" alt="Demo video">
+  <a href="https://github.com/silizabusiness/holdfast/blob/main/METHODOLOGY.md"><img src="https://img.shields.io/badge/Methodology-38bdf8?style=for-the-badge" alt="Methodology"></a>
+  <a href="https://github.com/silizabusiness/holdfast/blob/main/docs/jetbrains-inspection.json"><img src="https://img.shields.io/badge/PyCharm_inspections-21a366?style=for-the-badge" alt="PyCharm inspections"></a>
+</p>
+
+**Demo video (YouTube):** `VIDEO_URL_PENDING`
+
+### Verify in 30 seconds
+
+| # | Check | Open | What you should see |
+|---|---|---|---|
+| 1 | Live workbench | [silizabusiness.github.io/holdfast](https://silizabusiness.github.io/holdfast/) | Tactical command, anti-strat and self-scout, Operator and Sentinel lab, walk-forward validation and the JetBrains workflow view |
+| 2 | Methodology | [METHODOLOGY.md](https://github.com/silizabusiness/holdfast/blob/main/METHODOLOGY.md) | Data scope, league baselines, significance tests and the walk-forward design |
+| 3 | JetBrains inspection telemetry | [docs/jetbrains-inspection.json](https://github.com/silizabusiness/holdfast/blob/main/docs/jetbrains-inspection.json) | PyCharm inspection results recorded for the project |
+| 4 | Pitch deck (PDF) | [holdfast-pitch-deck.pdf](https://silizabusiness.github.io/holdfast/profile/holdfast-pitch-deck.pdf) | The submission deck |
+
+---
+
 <p align="center">
   <img src="docs/logo.png" alt="Holdfast 3D Studio Emblem" width="128" />
 </p>
